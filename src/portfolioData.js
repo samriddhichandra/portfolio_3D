@@ -29,7 +29,6 @@ export const PROFILE = {
   facts: [
     'B.Tech AI & Data Science, 2026 | CGPA 9.75/10',
     'Open to Bengaluru (in-person)',
-    '+91 8542965835',
     'React.js, TypeScript, Python & FastAPI',
   ],
 }

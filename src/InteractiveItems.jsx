@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard, Html } from '@react-three/drei'
 import * as THREE from 'three'
@@ -7,19 +7,23 @@ import { Cyl, Sph } from './parts'
 const PINK = '#ff8fab'
 
 /* ---------- pearl-pink ring hotspot ---------- */
-export function Hotspot({ position = [0, 0, 0], label, onClick, hit = 0.42, delay = 0 }) {
+export const Hotspot = memo(function Hotspot({ position = [0, 0, 0], label, onClick, hit = 0.42, delay = 0 }) {
   const ring = useRef()
   const pulse = useRef()
-  const [hover, setHover] = useState(false)
+  const hover = useRef(false)
+  const labelRef = useRef(null)
+  const setHover = (value) => {
+    hover.current = value
+    document.body.style.cursor = value ? 'pointer' : 'auto'
+    if (ring.current) ring.current.scale.setScalar(1 + Math.sin(performance.now() / 1000 * 2.4 + delay) * 0.07 + (value ? 0.3 : 0))
+    if (labelRef.current) labelRef.current.style.display = value ? '' : 'none'
+  }
 
-  useEffect(() => {
-    document.body.style.cursor = hover ? 'pointer' : 'auto'
-    return () => { document.body.style.cursor = 'auto' }
-  }, [hover])
+  useEffect(() => () => { document.body.style.cursor = 'auto' }, [])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + delay
-    ring.current.scale.setScalar(1 + Math.sin(t * 2.4) * 0.07 + (hover ? 0.3 : 0))
+    ring.current.scale.setScalar(1 + Math.sin(t * 2.4) * 0.07 + (hover.current ? 0.3 : 0))
     const k = (t * 0.6) % 1
     pulse.current.scale.setScalar(1 + k * 1.2)
     pulse.current.material.opacity = 0.5 * (1 - k)
@@ -47,20 +51,31 @@ export function Hotspot({ position = [0, 0, 0], label, onClick, hit = 0.42, dela
         <sphereGeometry args={[hit, 10, 10]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
       </mesh>
-      {hover && (
-        <Html center position={[0, 0.34, 0]} style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
-          <div className="hs-label">{label}</div>
-        </Html>
-      )}
+      <Html center position={[0, 0.34, 0]} style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
+        <div ref={labelRef} className="hs-label" style={{ display: 'none' }}>{label}</div>
+      </Html>
+      <Html center style={{ width: 44, height: 44, pointerEvents: 'auto' }} zIndexRange={[30, 0]}>
+        <button
+          className="hotspot-accessible-target"
+          type="button"
+          aria-label={label}
+          title={label}
+          onClick={(event) => { event.stopPropagation(); onClick?.() }}
+          onPointerEnter={() => setHover(true)}
+          onPointerLeave={() => setHover(false)}
+          onFocus={() => setHover(true)}
+          onBlur={() => setHover(false)}
+        />
+      </Html>
     </Billboard>
   )
-}
+})
 
 /* ---------- fluffy maltipoo puppy ---------- */
 const FLUFF = '#fbeedd'
 const TAN = '#f0d9bc'
 
-export function Puppy({ position = [0.5, 0, -0.5], onPet }) {
+export const Puppy = memo(function Puppy({ position = [0.5, 0, -0.5], onPet }) {
   const body = useRef()
   const tail = useRef()
   const headRef = useRef()
@@ -138,4 +153,4 @@ export function Puppy({ position = [0.5, 0, -0.5], onPet }) {
       <Hotspot position={[0, 0.95, 0]} label="Pet Puppy" onClick={pet} hit={0.3} delay={2.1} />
     </group>
   )
-}
+})

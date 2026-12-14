@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
@@ -68,7 +68,7 @@ function Eye({ x, eyeRef }) {
   )
 }
 
-export default function Avatar({ timeRef, onOpen }) {
+function Avatar({ timeRef, onOpen }) {
   const r = {
     root: useRef(), hips: useRef(), torso: useRef(), neck: useRef(), hairBack: useRef(), mouth: useRef(), ring: useRef(),
     thL: useRef(), thR: useRef(), shnL: useRef(), shnR: useRef(), shL: useRef(), shR: useRef(), elL: useRef(), elR: useRef(), eyeL: useRef(), eyeR: useRef(),
@@ -216,3 +216,5 @@ export default function Avatar({ timeRef, onOpen }) {
     </group>
   )
 }
+
+export default memo(Avatar)

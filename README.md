@@ -1,28 +1,45 @@
-# Samriddhi Chandra — 3D Portfolio Room
+# Samriddhi Chandra — Interactive 3D Portfolio
 
-An interactive, isometric portfolio built with React, Vite, Three.js, React Three Fiber, and Drei. Explore a procedural Korean-inspired room, browse projects and experience, meet the animated puppy and mini robots, and scrub the room through the day.
+An interactive portfolio presented as an isometric room. Built with React, Vite, Three.js, React Three Fiber, and Drei.
 
-## Run locally
+## Requirements
+
+- Node.js 18 or newer
+- npm
+
+## Get started
 
 ```bash
 npm install
 npm run dev
 ```
 
-Create a production build with `npm run build`, or serve the build locally with `npm run preview`.
+Vite prints a local URL when the development server is ready. To create and preview a production build:
 
-## Explore
+```bash
+npm run build
+npm run preview
+```
 
-- Click the opening prompt to start the room's lo-fi soundtrack, or enter quietly. The TV shelf speakers toggle playback.
-- Drag to orbit and scroll or pinch to zoom. Use the Overview, Desk, and Sofa camera presets for quick views.
-- Click the pink rings to open portfolio sections. Click the puppy to pet her and the little robots to get a reaction.
-- Use the bottom time bar to change the lighting and room activity.
+## Explore the room
 
-## Project structure
+- Choose whether to start the lo-fi soundtrack when the welcome prompt appears. The TV speakers control playback afterward.
+- Drag to orbit the camera; scroll or pinch to zoom. Use the Overview, Desk, and Sofa buttons to jump to camera views.
+- Select the pink ring markers to open portfolio sections. The room includes projects, skills, experience, a CV, and an animated puppy and robots.
+- Use the time bar to scrub the lighting through the day or press Play to let time advance. Now resets the room to the current local time.
 
-- `src/RoomScene.jsx` — room geometry, furniture, lighting, audio, gallery art, and camera
-- `src/InteractiveItems.jsx` — hotspots and puppy interaction
+## Source layout
+
+- `src/App.jsx` — app state and top-level layout
+- `src/RoomCanvas.jsx` — WebGL canvas setup and rendering scale
+- `src/RoomScene.jsx` — room geometry, lighting, camera, and soundtrack
+- `src/InteractiveItems.jsx` — hotspots and puppy interactions
 - `src/Avatar.jsx` — animated avatar
-- `src/HudOverlay.jsx` — portfolio panels and time controls
-- `src/portfolioData.js` — portfolio content
-- `src/assets/` — local soundtrack and resume PDF
+- `src/HudOverlay.jsx` — HUD, time controls, and portfolio panels
+- `src/portfolioData.js` — portfolio text and project data
+- `src/styles.css` — HUD, modal, and responsive styles
+- `src/assets/` — soundtrack and resume PDF
+
+## Deployment
+
+The project can be deployed to Vercel. `vercel.json` routes application paths to `index.html` and gives built assets immutable cache headers. Build command: `npm run build`; output directory: `dist`.

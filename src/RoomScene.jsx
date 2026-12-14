@@ -57,7 +57,8 @@ function Rig() {
   const size = useThree((s) => s.size)
   const camera = useThree((s) => s.camera)
   const ctl = useRef()
-  const base = Math.min(size.width / 13, size.height / 11.5)
+  const mobile = size.width < 768
+  const base = Math.min(size.width / (mobile ? 10 : 13), size.height / (mobile ? 14 : 11.5))
   useEffect(() => { camera.zoom = base; camera.updateProjectionMatrix() }, [base, camera])
   const lo = useMemo(() => new THREE.Vector3(-1.5, 1.2, -1.5), [])
   const hi = useMemo(() => new THREE.Vector3(1.5, 2.2, 1.5), [])
@@ -72,19 +73,19 @@ function Rig() {
     if (!c) return
     if (preset.current) {
       const { target, offset } = preset.current
-      const nextTarget = new THREE.Vector3(...target)
-      const nextPosition = nextTarget.clone().add(new THREE.Vector3(...offset))
+      const nextTarget = _v.set(...target)
+      const nextPosition = lo.set(...offset).add(nextTarget)
       c.target.lerp(nextTarget, 0.045)
       camera.position.lerp(nextPosition, 0.045)
       if (c.target.distanceTo(nextTarget) < 0.025) preset.current = null
       c.update()
     }
-    const d = c.target.clone().clamp(lo, hi).sub(c.target) // keep the room framed
+    const d = hi.copy(c.target).clamp(lo, hi).sub(c.target) // keep the room framed
     if (d.lengthSq() > 0) { c.target.add(d); camera.position.add(d) }
   })
   return (
     <>
-      <OrthographicCamera makeDefault position={[10, 9, 10]} zoom={base} near={-60} far={120} />
+      <OrthographicCamera makeDefault position={mobile ? [11, 12, 11] : [10, 9, 10]} zoom={base} near={-60} far={120} />
       <OrbitControls ref={ctl} makeDefault target={[0, 1.6, 0]} enableRotate enableDamping dampingFactor={0.1} rotateSpeed={0.7}
         maxPolarAngle={Math.PI / 2.15} minPolarAngle={0.35} zoomSpeed={0.6} minZoom={base * 0.85} maxZoom={base * 2.2} />
     </>
@@ -158,9 +159,6 @@ function Lighting({ timeRef, env }) {
       <directionalLight ref={sun} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006}
         shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-camera-near={1} shadow-camera-far={40} />
       <pointLight ref={lamp1} position={[4.15, 1.65, -2.55]} color="#ffd0bf" distance={9} decay={2} />
-      <pointLight position={[2.6, 2.5, -3.1]} color="#ffe0c7" intensity={0.65} distance={5} decay={2} />
-      <pointLight position={[1.5, 1.55, -1.8]} color="#ffd166" intensity={0.7} distance={4.5} decay={2} />
-      <pointLight position={[-1.65, 1.35, -3.5]} color="#ffb887" intensity={0.55} distance={2.5} decay={2} />
       <pointLight ref={lamp2} position={[-1.65, 1.35, -3.5]} color="#ffd6e0" distance={3.5} decay={2} />
 
       {/* sky behind the window */}
@@ -200,7 +198,7 @@ function Lighting({ timeRef, env }) {
 }
 
 /* ---------- walls, floor, window ---------- */
-function Shell() {
+const Shell = memo(function Shell() {
   const camera = useThree((st) => st.camera)
   const backDeco = useRef()
   useFrame(() => {
@@ -252,7 +250,7 @@ function Shell() {
       </group>
     </group>
   )
-}
+})
 
 /* ---------- fairy lights ---------- */
 function Fairy({ from, to, n = 10, sag = 0.18 }) {
@@ -269,7 +267,7 @@ function Fairy({ from, to, n = 10, sag = 0.18 }) {
 }
 
 /* ---------- furniture ---------- */
-function Desk({ onOpen }) {
+const Desk = memo(function Desk({ onOpen }) {
   const code = [[-0.28, 0.17, 0.5, '#ffb3c6'], [-0.15, 0.1, 0.35, '#cdb4db'], [-0.2, 0.03, 0.55, '#b7d3c0'], [-0.12, -0.04, 0.3, '#ffcba4'], [-0.22, -0.11, 0.45, '#ffb3c6'], [-0.18, -0.18, 0.4, '#bde0fe']]
   return (
     <group>
@@ -314,9 +312,9 @@ function Desk({ onOpen }) {
       <Hotspot position={[-2.75, 2.0, -3.5]} label="Projects" onClick={() => onOpen('projects')} />
     </group>
   )
-}
+})
 
-function Chair() {
+const Chair = memo(function Chair() {
   return (
     <group position={[-2.5, 0, -2.5]} rotation={[0, Math.PI, 0]}>
       <RB p={[0, 0.45, 0]} s={[0.66, 0.12, 0.62]} c={CREAM} r={0.05} />
@@ -327,9 +325,9 @@ function Chair() {
       ))}
     </group>
   )
-}
+})
 
-function Sofa() {
+const Sofa = memo(function Sofa() {
   const blush = '#e07a8f'
   return (
       <group position={[2.75, 0, -3.45]}>
@@ -344,7 +342,7 @@ function Sofa() {
       <Boucle />
     </group>
   )
-}
+})
 
 function Boucle() {
   const bumps = useMemo(() => Array.from({ length: 46 }, (_, i) => {
@@ -389,7 +387,7 @@ function PetBed() {
   </group>
 }
 
-function RugAndTable() {
+const RugAndTable = memo(function RugAndTable() {
   return (
     <group>
       <group position={[1.5, 0, -1.0]}>
@@ -422,7 +420,7 @@ function RugAndTable() {
       </group>
     </group>
   )
-}
+})
 
 function Books({ x0, y, w, seed = 1 }) {
   const items = useMemo(() => {
@@ -440,7 +438,7 @@ function Books({ x0, y, w, seed = 1 }) {
   return items.map((b, i) => <B key={i} p={[x0 + b.x, y + b.bh / 2, -3.72]} s={[b.bw, b.bh, 0.3]} c={b.c} rot={[0, 0, b.tilt]} />)
 }
 
-function Bookshelf({ onOpen }) {
+const Bookshelf = memo(function Bookshelf({ onOpen }) {
   const cx = 0.2, w = 1.5
   return (
     <group>
@@ -464,7 +462,7 @@ function Bookshelf({ onOpen }) {
       <Hotspot position={[cx, 3.25, -3.48]} label="Skills" onClick={() => onOpen('skills')} delay={0.6} />
     </group>
   )
-}
+})
 
 // Potted plant. s scales the whole thing; monstera = big leaves, tulips = pink tulips
 function Pot({ p, c = '#d48c70', s = 1, monstera, tulips }) {
@@ -489,7 +487,7 @@ function Pot({ p, c = '#d48c70', s = 1, monstera, tulips }) {
   )
 }
 
-function Wardrobe() {
+const Wardrobe = memo(function Wardrobe() {
   return (
     <group position={[-3.6, 0, 2.4]}>
       <B p={[0, 1.5, 0]} s={[0.8, 3.0, 1.5]} c="#f8edeb" />
@@ -499,9 +497,9 @@ function Wardrobe() {
       <B p={[0, 3.03, 0]} s={[0.84, 0.06, 1.54]} c="#f1e1dd" />
     </group>
   )
-}
+})
 
-function TVUnit({ onOpen, musicOn, toggleMusic }) {
+const TVUnit = memo(function TVUnit({ onOpen, musicOn, toggleMusic }) {
   return (
     <group position={[-3.7, 0, -0.5]}>
       <B p={[0, 0.25, 0]} s={[0.6, 0.5, 1.8]} c="#fffaf6" />
@@ -526,7 +524,7 @@ function TVUnit({ onOpen, musicOn, toggleMusic }) {
       <Hotspot position={[0.1, 2.35, 0]} label="Featured Work" onClick={() => onOpen('demos')} delay={1.9} />
     </group>
   )
-}
+})
 
 function ArtFrame({ p, w, h, children }) {
   return (
@@ -603,21 +601,18 @@ function GalleryFrame({ position, rotation = [0, 0, 0], width, height, variant, 
   )
 }
 
-function Frames({ onOpen }) {
+const Frames = memo(function Frames({ onOpen }) {
   return (
     <group>
-      <pointLight position={[2.35, 3.5, -3.15]} color="#ffe1c2" intensity={0.28} distance={3.5} decay={2} />
-      <pointLight position={[1.02, 3.05, -3.35]} color="#ffe1c2" intensity={0.14} distance={2.2} decay={2} />
-      <pointLight position={[3.55, 3.0, -3.35]} color="#ffe1c2" intensity={0.14} distance={2.2} decay={2} />
       <GalleryFrame position={[2.35, 2.68, -3.96]} width={1.8} height={1.3} variant={0} onClick={() => onOpen('experience')} />
       <GalleryFrame position={[1.02, 2.47, -3.96]} width={0.62} height={0.96} variant={1} onClick={() => onOpen('experience')} />
       <GalleryFrame position={[3.55, 2.48, -3.96]} width={0.56} height={0.9} variant={2} onClick={() => onOpen('experience')} />
       <Hotspot position={[2.35, 3.55, -3.8]} label="Experience" onClick={() => onOpen('experience')} delay={0.3} />
     </group>
   )
-}
+})
 
-function TVWallDecor({ onOpen }) {
+const TVWallDecor = memo(function TVWallDecor({ onOpen }) {
   return (
     <>
       <group position={[-3.86, 2.72, -0.5]} rotation={[0, Math.PI / 2, 0]}>
@@ -632,15 +627,14 @@ function TVWallDecor({ onOpen }) {
         <B p={[0.65, 0.22, 0.052]} s={[0.26, 0.33, 0.012]} c="#fff8f3" cast={false} />
         <Text position={[0.65, 0.22, 0.063]} fontSize={0.16} color="#e07a8f" anchorX="center" anchorY="middle">{'\u2661'}</Text>
       </group>
-      <pointLight position={[-3.4, 3.0, -0.5]} color="#ffd6ba" intensity={0.32} distance={3.5} decay={2} />
       <GalleryFrame position={[-3.9, 3.25, -1.65]} rotation={[0, Math.PI / 2, 0]} width={0.7} height={0.78} variant={1} onClick={() => onOpen('experience')} />
       <GalleryFrame position={[-3.9, 3.15, 0.72]} rotation={[0, Math.PI / 2, 0]} width={0.68} height={0.82} variant={2} onClick={() => onOpen('experience')} />
       <Fairy from={[-3.88, 3.82, -3.65]} to={[-3.88, 3.82, 3.55]} n={18} sag={0.28} />
     </>
   )
-}
+})
 
-function Lantern() {
+const Lantern = memo(function Lantern() {
   const rings = [0.2, 0.3, 0.37, 0.4, 0.37, 0.3, 0.2]
   return (
     <group position={[4.15, 0, -2.55]}>
@@ -651,18 +645,18 @@ function Lantern() {
       ))}
     </group>
   )
-}
+})
 
-function Plants() {
+const Plants = memo(function Plants() {
   return (
     <group>
       <Pot p={[-3.45, 0, -1.95]} c="#d48c70" s={1.7} monstera />
       <Pot p={[-3.35, 0, 3.55]} c="#d48c70" s={1.5} monstera />
     </group>
   )
-}
+})
 
-function MiniRobot({ position, hoverBot = false }) {
+const MiniRobot = memo(function MiniRobot({ position, hoverBot = false }) {
   const bob = useRef()
   const head = useRef()
   const arm = useRef()
@@ -717,7 +711,7 @@ function MiniRobot({ position, hoverBot = false }) {
       </mesh>
     </group>
   )
-}
+})
 
 /* ---------- whole scene ---------- */
 function SpeakerNotes({ position }) {
@@ -744,8 +738,8 @@ function MusicWelcome({ onStart, onQuiet }) {
           <div style={{ fontSize: 30, color: '#e07a8f', marginBottom: 8 }}>♫</div>
           <h2 style={{ margin: '0 0 8px', font: '700 1.5rem Georgia, serif' }}>A little lo-fi for your visit?</h2>
           <p style={{ margin: '0 0 20px', color: '#8a6b77', lineHeight: 1.55 }}>Settle into the room with a soft soundtrack. You can pause it anytime from the TV speakers.</p>
-          <button onClick={onStart} style={{ display: 'block', width: '100%', padding: '11px 16px', border: 0, borderRadius: 999, background: '#e07a8f', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>Enter with music</button>
-          <button onClick={onQuiet} style={{ marginTop: 12, padding: '5px 12px', border: 0, background: 'transparent', color: '#8a6b77', cursor: 'pointer' }}>Enter quietly</button>
+          <button aria-label="Enter portfolio and start lo-fi music" onClick={onStart} style={{ display: 'block', width: '100%', padding: '11px 16px', border: 0, borderRadius: 999, background: '#e07a8f', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>Enter with music</button>
+          <button aria-label="Enter portfolio without music" onClick={onQuiet} style={{ marginTop: 12, padding: '5px 12px', border: 0, background: 'transparent', color: '#8a6b77', cursor: 'pointer' }}>Enter quietly</button>
         </section>
       </div>
     </Html>
@@ -801,7 +795,7 @@ function RoomScene({ timeRef, onOpen, onPet }) {
       <Fairy from={[-3.9, 3.6, -3.7]} to={[-1.1, 3.6, -3.7]} n={14} sag={0.25} />
       <CozyBasket />
       <PetBed />
-      <ContactShadows position={[0, -0.16, 0]} opacity={0.3} scale={9} blur={2.5} far={4} resolution={256} />
+      <ContactShadows position={[0, -0.16, 0]} opacity={0.3} scale={9} blur={2.5} far={4} resolution={128} />
       <Avatar timeRef={timeRef} onOpen={onOpen} />
       <Puppy position={[0.6, 0, -0.4]} onPet={onPet} />
       {welcomeOpen && <MusicWelcome onStart={async () => { if (await toggleMusic()) setWelcomeOpen(false) }} onQuiet={() => setWelcomeOpen(false)} />}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import resumePdfUrl from './assets/Samriddhi_chandra_resume.pdf'
 import {
   ACTIVITY_LABEL, CITY, DEMOS, EXPERIENCE, JOURNEY, PROFILE, PROJECTS, PROJECT_FILTERS, RESUME, SKILLS,
@@ -29,6 +29,40 @@ function Modal({ title, onClose, className = '', children }) {
 
 const Tags = ({ items }) => items.length > 0 && <ul className="tags">{items.map((t) => <li key={t}>{t}</li>)}</ul>
 
+const MemoTimeBar = memo(function TimeBar({ timeRef, playing, setPlaying }) {
+  const [t, setT] = useState(timeRef.current)
+  const set = (value) => { timeRef.current = value; setT(value) }
+  useEffect(() => {
+    let last = performance.now()
+    const id = window.setInterval(() => {
+      const now = performance.now()
+      const dt = (now - last) / 1000
+      last = now
+      if (playing) { timeRef.current = (timeRef.current + dt * 0.125) % 24; setT(timeRef.current) }
+    }, 100)
+    return () => window.clearInterval(id)
+  }, [playing, timeRef])
+  const act = activityAt(t)
+  return (
+    <div className="timebar">
+      <button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause time' : 'Play time'}>
+        {playing ? <svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg> : <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>}
+      </button>
+      <div className="readout"><span className="city">{CITY.name}</span><span className="clock">{fmtTime(t)}</span><span className="phase">{phaseAt(t)}, {ACTIVITY_LABEL[act]}</span></div>
+      <ArcSlider t={t} onChange={set} />
+      <button className="now" aria-label="Set room time to now" onClick={() => set(nowHours())}>Now</button>
+      <div className="camera-presets" aria-label="Camera presets">{['Overview', 'Desk', 'Sofa'].map((name) => {
+        const preset = {
+          Overview: { target: [0, 1.6, 0], offset: [10, 9, 10] },
+          Desk: { target: [-1.35, 1.5, -1.55], offset: [7.5, 5.5, 7.5] },
+          Sofa: { target: [1.5, 1.15, -1.45], offset: [7, 5.2, 7] },
+        }[name]
+        return <button key={name} aria-label={'Show ' + name + ' camera view'} onClick={() => window.dispatchEvent(new CustomEvent('room-camera-preset', { detail: preset }))}>{name}</button>
+      })}</div>
+    </div>
+  )
+})
+
 /* ---------- panels ---------- */
 function Projects() {
   const [f, setF] = useState('All')
@@ -37,7 +71,7 @@ function Projects() {
     <>
       <div className="filters" role="group" aria-label="Filter projects">
         {PROJECT_FILTERS.map((x) => (
-          <button key={x} aria-pressed={f === x} onClick={() => setF(x)}>{x}</button>
+          <button key={x} aria-label={'Filter projects: ' + x} aria-pressed={f === x} onClick={() => setF(x)}>{x}</button>
         ))}
       </div>
       {list.length === 0 && <p className="muted">Nothing here yet.</p>}
@@ -100,11 +134,14 @@ function Demos() {
 
 function About() {
   return (
-    <>
-      <p className="lede">{PROFILE.name}, {PROFILE.title.toLowerCase()}.</p>
-      {PROFILE.about.map((t) => <p key={t}>{t}</p>)}
-      <ul className="tags">{PROFILE.facts.map((x) => <li key={x}>{x}</li>)}</ul>
-    </>
+    <div className="about-content">
+      <p className="lede">{PROFILE.name}</p>
+      <p className="about-title">{PROFILE.title}</p>
+      <div className="about-summary">
+        {PROFILE.about.map((t) => <p key={t}>{t}</p>)}
+      </div>
+      <ul className="tags" aria-label="Profile highlights">{PROFILE.facts.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
   )
 }
 
@@ -129,8 +166,8 @@ function CV() {
     <>
       <div className="actions">
         <a className="primary" href={resumePdfUrl} target="_blank" rel="noopener noreferrer">Open original PDF</a>
-        <button className="primary" onClick={() => window.print()}>Save as PDF</button>
-        <button onClick={download}>Download text</button>
+        <button className="primary" aria-label="Print or save CV as PDF" onClick={() => window.print()}>Save as PDF</button>
+        <button aria-label="Download CV as text" onClick={download}>Download text</button>
       </div>
       <article className="resume-paper">
         <h1>{RESUME.name}</h1>
@@ -199,24 +236,8 @@ function ArcSlider({ t, onChange }) {
 
 /* ---------- HUD ---------- */
 export default function Hud({ timeRef, playing, setPlaying, modal, setModal, toast, pets }) {
-  const [t, setT] = useState(timeRef.current)
-
-  useEffect(() => {
-    let last = performance.now()
-    const id = setInterval(() => {
-      const now = performance.now()
-      const dt = (now - last) / 1000
-      last = now
-      if (playing) timeRef.current = (timeRef.current + dt * 0.125) % 24 // a full day in about 3 minutes
-      setT(timeRef.current)
-    }, 60)
-    return () => clearInterval(id)
-  }, [playing, timeRef])
-
-  const set = (v) => { timeRef.current = v; setT(v) }
   const close = useMemo(() => () => setModal(null), [setModal])
   const Panel = modal && PANELS[modal]
-  const act = activityAt(t)
 
   return (
     <>
@@ -227,27 +248,11 @@ export default function Hud({ timeRef, playing, setPlaying, modal, setModal, toa
         <nav className="social-pills" aria-label="Social and portfolio links"><a href="https://github.com/samriddhichandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/samriddhi-chandra-b25a732bb/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a href="https://portfolio-updated-plum-phi.vercel.app/" target="_blank" rel="noopener noreferrer">Live Portfolio ↗</a></nav>
       </header>
 
-      <button className="cv-pill" onClick={() => setModal('cv')}>CV</button>
+      <button className="cv-pill" aria-label="Open CV" onClick={() => setModal('cv')}>CV</button>
 
       {toast && <div key={toast.id} className="toast" role="status">{toast.msg}</div>}
 
-      <div className="timebar">
-        <button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause time' : 'Play time'}>
-          {playing ? (
-            <svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
-          ) : (
-            <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
-          )}
-        </button>
-        <div className="readout">
-          <span className="city">{CITY.name}</span>
-          <span className="clock">{fmtTime(t)}</span>
-          <span className="phase">{phaseAt(t)}, {ACTIVITY_LABEL[act]}</span>
-        </div>
-        <ArcSlider t={t} onChange={set} />
-        <button className="now" onClick={() => set(nowHours())}>• now</button>
-        <div className="camera-presets" aria-label="Camera presets">{['Overview', 'Desk', 'Sofa'].map((name) => <button key={name} onClick={() => window.dispatchEvent(new CustomEvent('room-camera-preset', { detail: ({ Overview: { target: [0, 1.6, 0], offset: [10, 9, 10] }, Desk: { target: [-1.35, 1.5, -1.55], offset: [7.5, 5.5, 7.5] }, Sofa: { target: [1.5, 1.15, -1.45], offset: [7, 5.2, 7] } })[name] }))}>{name}</button>)}</div>
-      </div>
+      <MemoTimeBar timeRef={timeRef} playing={playing} setPlaying={setPlaying} />
 
       {Panel && (
         <Modal title={Panel[0]} onClose={close} className={modal === 'cv' ? 'cv' : ''}>
